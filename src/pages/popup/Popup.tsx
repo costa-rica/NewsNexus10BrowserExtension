@@ -1,24 +1,81 @@
-import React from 'react';
-import logo from '@assets/img/logo.svg';
+import React, { useState, useEffect } from 'react';
+import Login from '@/components/Login';
+import AddArticle from '@/components/AddArticle';
+import browser from 'webextension-polyfill';
+
+interface UserData {
+  token: string;
+  username: string;
+  email: string;
+  id: number;
+  isAdmin: boolean;
+}
 
 export default function Popup() {
+  const [user, setUser] = useState<UserData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Load user data from browser.storage.local on mount
+  useEffect(() => {
+    const loadUserData = async () => {
+      try {
+        const result = await browser.storage.local.get('userData');
+        if (result.userData) {
+          setUser(result.userData);
+        }
+      } catch (error) {
+        console.error('Error loading user data:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadUserData();
+  }, []);
+
+  const handleLoginSuccess = async (token: string, userData: Omit<UserData, 'token'>) => {
+    const newUserData: UserData = {
+      token,
+      ...userData,
+    };
+
+    // Save to browser.storage.local
+    try {
+      await browser.storage.local.set({ userData: newUserData });
+      setUser(newUserData);
+    } catch (error) {
+      console.error('Error saving user data:', error);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await browser.storage.local.remove('userData');
+      setUser(null);
+    } catch (error) {
+      console.error('Error logging out:', error);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center w-[400px] h-[800px] bg-white dark:bg-gray-900">
+        <p className="text-gray-600 dark:text-gray-400">Loading...</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="absolute top-0 left-0 right-0 bottom-0 text-center h-full p-3 bg-gray-800">
-      <header className="flex flex-col items-center justify-center text-white">
-        <img src={logo} className="h-36 pointer-events-none animate-spin-slow" alt="logo" />
-        <p>
-          Edit <code>src/pages/popup/Popup.jsx</code> and save to reload.
-        </p>
-        <a
-          className="text-blue-400"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React!
-        </a>
-        <p>Popup styled with TailwindCSS!</p>
-      </header>
+    <div className="w-[400px] h-[800px] overflow-hidden">
+      {user ? (
+        <AddArticle
+          token={user.token}
+          username={user.username}
+          onLogout={handleLogout}
+        />
+      ) : (
+        <Login onLoginSuccess={handleLoginSuccess} />
+      )}
     </div>
   );
 }
