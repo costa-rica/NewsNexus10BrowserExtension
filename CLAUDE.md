@@ -92,6 +92,29 @@ When enabled, the `crxI18n` plugin copies locale files to `_locales/` in the bui
 - **@tailwindcss/vite** - Tailwind CSS v4 integration
 - **nodemon** - File watching for development mode (triggers rebuilds)
 
+## Development Features
+
+### Component Timestamps
+Some components include development timestamps to help verify you're viewing the latest version during active development. These timestamps:
+- Are **only visible when `VITE_ENVIRONMENT=dev`** in your `.env` file
+- Show the last update date and time in PST format (e.g., "Nov 24, 2025 2:46 PM PST")
+- Are automatically hidden in production builds
+- Should be manually updated with each significant component change
+
+**Usage:**
+```typescript
+{import.meta.env.VITE_ENVIRONMENT === "dev" && (
+  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
+    Last updated: Nov 24, 2025 2:46 PM PST
+  </p>
+)}
+```
+
+To enable development timestamps, add to your `.env` file:
+```
+VITE_ENVIRONMENT=dev
+```
+
 ## Important Notes
 - Default build target is Chrome when running `npm run dev` or `npm run build`
 - Development mode uses `__DEV__` environment variable to conditionally include dev icons
