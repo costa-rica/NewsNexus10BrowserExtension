@@ -1,11 +1,12 @@
 /**
- * AddArticle Component - UI Skeleton (non-functional placeholder)
+ * AddArticle Component
  *
- * This is a placeholder component showing the UI structure.
- * Full functionality (API integration, validation, etc.) will be added in later steps.
+ * Allows users to manually add articles to the News Nexus system.
+ * Includes form validation and API integration for article submission.
  */
 
 import React, { useState, useEffect } from "react";
+import browser from "webextension-polyfill";
 
 interface AddArticleProps {
   token: string;
@@ -17,7 +18,7 @@ interface AddArticleProps {
 interface StateItem {
   id: number;
   name: string;
-  selected: boolean;
+  abbreviation: string;
 }
 
 interface NewArticle {
@@ -26,78 +27,204 @@ interface NewArticle {
   url: string;
   publishedDate: string;
   content: string;
+  stateIds: number[];
 }
 
-// Sample states for UI demonstration
-const SAMPLE_STATES: StateItem[] = [
-  { id: 1, name: "California", selected: false },
-  { id: 2, name: "Texas", selected: false },
-  { id: 3, name: "Florida", selected: false },
-  { id: 4, name: "New York", selected: false },
-  { id: 5, name: "Pennsylvania", selected: false },
-];
-
-export default function AddArticle({ token, username, apiUrl, onLogout }: AddArticleProps) {
+export default function AddArticle({
+  token,
+  username,
+  apiUrl,
+  onLogout,
+}: AddArticleProps) {
   const [newArticle, setNewArticle] = useState<NewArticle>({
     publicationName: "",
     title: "",
     url: "",
     publishedDate: "",
     content: "",
+    stateIds: [],
   });
 
-  const [stateArray, setStateArray] = useState<StateItem[]>(SAMPLE_STATES);
+  const [stateArray, setStateArray] = useState<StateItem[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
 
-  // Auto-populate current tab URL on mount
+  // Load states from browser storage on mount and listen for changes
   useEffect(() => {
-    const getCurrentTabUrl = async () => {
+    const loadStates = async () => {
       try {
-        // Try browser API (Firefox)
-        if (typeof browser !== 'undefined' && browser.tabs) {
-          const tabs = await browser.tabs.query({ active: true, currentWindow: true });
-          if (tabs[0]?.url) {
-            setNewArticle((prev) => ({ ...prev, url: tabs[0].url || "" }));
-          }
-        }
-        // Try chrome API (Chrome)
-        else if (typeof chrome !== 'undefined' && chrome.tabs) {
-          chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-            if (tabs[0]?.url) {
-              setNewArticle((prev) => ({ ...prev, url: tabs[0].url || "" }));
-            }
-          });
+        const result = await browser.storage.local.get(["states"]);
+        console.log('[AddArticle] Loaded states from storage:', {
+          hasStates: !!result.states,
+          isArray: Array.isArray(result.states),
+          count: result.states?.length
+        });
+        if (result.states && Array.isArray(result.states)) {
+          setStateArray(result.states);
+          console.log('[AddArticle] States loaded:', result.states.length, 'states');
+        } else {
+          console.warn('[AddArticle] No states found in storage');
         }
       } catch (error) {
-        console.error("Error getting current tab URL:", error);
+        console.error("[AddArticle] Error loading states:", error);
       }
     };
 
-    getCurrentTabUrl();
+    // Load states initially
+    loadStates();
+
+    // Listen for storage changes (when states are fetched)
+    const handleStorageChange = (
+      changes: { [key: string]: browser.Storage.StorageChange },
+      areaName: string
+    ) => {
+      if (areaName === "local" && changes.states) {
+        console.log('[AddArticle] States updated in storage, reloading...');
+        loadStates();
+      }
+    };
+
+    browser.storage.onChanged.addListener(handleStorageChange);
+
+    return () => {
+      browser.storage.onChanged.removeListener(handleStorageChange);
+    };
   }, []);
 
-  const handleSubmit = () => {
-    // Placeholder - will be implemented later
-    alert(`Submit functionality will be implemented in the next step!\n\nAPI URL: ${apiUrl || 'Not set'}\nWould submit to: ${apiUrl}/articles/add-article`);
+  const handleGetCurrentUrl = async () => {
+    try {
+      // Try browser API (Firefox)
+      if (typeof browser !== "undefined" && browser.tabs) {
+        const tabs = await browser.tabs.query({
+          active: true,
+          currentWindow: true,
+        });
+        if (tabs[0]?.url) {
+          setNewArticle((prev) => ({ ...prev, url: tabs[0].url || "" }));
+        }
+      }
+      // Try chrome API (Chrome)
+      else if (typeof chrome !== "undefined" && chrome.tabs) {
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+          if (tabs[0]?.url) {
+            setNewArticle((prev) => ({ ...prev, url: tabs[0].url || "" }));
+          }
+        });
+      }
+    } catch (error) {
+      console.error("Error getting current tab URL:", error);
+    }
+  };
+
+  const handleSubmit = async () => {
+    // Clear previous messages
+    setSubmitError(null);
+    setSubmitSuccess(null);
+
+    // Validation
+    const errors: string[] = [];
+    if (!newArticle.publicationName.trim()) {
+      errors.push("Publication Name is required");
+    }
+    if (!newArticle.title.trim()) {
+      errors.push("Title is required");
+    }
+    if (!newArticle.url.trim()) {
+      errors.push("URL is required");
+    }
+    if (!newArticle.publishedDate) {
+      errors.push("Published Date is required");
+    }
+    if (!newArticle.content.trim()) {
+      errors.push("Content is required");
+    }
+    if (newArticle.stateIds.length === 0) {
+      errors.push("At least one State must be selected");
+    }
+
+    if (errors.length > 0) {
+      setSubmitError(errors.join(", "));
+      return;
+    }
+
+    // Convert stateIds to stateObjArray
+    const stateObjArray = newArticle.stateIds
+      .map((stateId) => stateArray.find((state) => state.id === stateId))
+      .filter((state): state is StateItem => state !== undefined);
+
+    // Prepare request body
+    const requestBody = {
+      publicationName: newArticle.publicationName,
+      title: newArticle.title,
+      description: newArticle.content,
+      content: newArticle.content,
+      url: newArticle.url,
+      publishedDate: newArticle.publishedDate,
+      stateObjArray: stateObjArray,
+    };
+
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch(`${apiUrl}/articles/add-article`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      const contentType = response.headers.get("Content-Type");
+      let resJson = null;
+
+      if (contentType?.includes("application/json")) {
+        resJson = await response.json();
+      }
+
+      if (response.ok && resJson?.result) {
+        setSubmitSuccess(
+          `Article "${newArticle.title}" added successfully! ID: ${resJson.newArticle?.id || "N/A"}`
+        );
+        // Clear form after successful submission
+        handleClear();
+      } else {
+        const errorMessage =
+          resJson?.error || resJson?.message || `Server error: ${response.status}`;
+        setSubmitError(`Failed to add article: ${errorMessage}`);
+      }
+    } catch (err) {
+      console.error("Submit error:", err);
+      setSubmitError("Failed to connect to server. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleClear = () => {
-    const currentUrl = newArticle.url;
     setNewArticle({
       publicationName: "",
       title: "",
-      url: currentUrl,
+      url: "",
       publishedDate: "",
       content: "",
+      stateIds: [],
     });
-
-    setStateArray(stateArray.map((st) => ({ ...st, selected: false })));
+    setSubmitError(null);
+    setSubmitSuccess(null);
   };
 
   const handleStateSelection = (stateId: number) => {
-    const updated = stateArray.map((state) =>
-      state.id === stateId ? { ...state, selected: !state.selected } : state
-    );
-    setStateArray(updated);
+    setNewArticle((prev) => {
+      const isSelected = prev.stateIds.includes(stateId);
+      return {
+        ...prev,
+        stateIds: isSelected
+          ? prev.stateIds.filter((id) => id !== stateId)
+          : [...prev.stateIds, stateId],
+      };
+    });
   };
 
   return (
@@ -122,6 +249,22 @@ export default function AddArticle({ token, username, apiUrl, onLogout }: AddArt
         </div>
       </div>
 
+      {/* Success Message */}
+      {submitSuccess && (
+        <div className="p-3 rounded-lg bg-green-50 border border-green-500 dark:bg-green-900/20 dark:border-green-700">
+          <p className="text-sm text-green-700 dark:text-green-400">
+            {submitSuccess}
+          </p>
+        </div>
+      )}
+
+      {/* Error Message */}
+      {submitError && (
+        <div className="p-3 rounded-lg bg-red-50 border border-red-500 dark:bg-red-900/20 dark:border-red-700">
+          <p className="text-sm text-red-700 dark:text-red-400">{submitError}</p>
+        </div>
+      )}
+
       {/* Form Section */}
       <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-800">
         <div className="space-y-4">
@@ -138,7 +281,10 @@ export default function AddArticle({ token, username, apiUrl, onLogout }: AddArt
               type="text"
               value={newArticle.publicationName}
               onChange={(e) =>
-                setNewArticle({ ...newArticle, publicationName: e.target.value })
+                setNewArticle({
+                  ...newArticle,
+                  publicationName: e.target.value,
+                })
               }
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
               placeholder="Enter publication name"
@@ -157,7 +303,9 @@ export default function AddArticle({ token, username, apiUrl, onLogout }: AddArt
               id="title"
               type="text"
               value={newArticle.title}
-              onChange={(e) => setNewArticle({ ...newArticle, title: e.target.value })}
+              onChange={(e) =>
+                setNewArticle({ ...newArticle, title: e.target.value })
+              }
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
               placeholder="Enter article title"
             />
@@ -165,19 +313,22 @@ export default function AddArticle({ token, username, apiUrl, onLogout }: AddArt
 
           {/* URL */}
           <div>
-            <label
-              htmlFor="url"
-              className="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300"
+            <button
+              type="button"
+              onClick={handleGetCurrentUrl}
+              className="mb-1 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 hover:underline"
             >
               URL
-            </label>
+            </button>
             <input
               id="url"
               type="text"
               value={newArticle.url}
-              onChange={(e) => setNewArticle({ ...newArticle, url: e.target.value })}
+              onChange={(e) =>
+                setNewArticle({ ...newArticle, url: e.target.value })
+              }
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-              placeholder="Auto-populated from current tab"
+              placeholder="Click label above or enter URL manually"
             />
           </div>
 
@@ -213,7 +364,7 @@ export default function AddArticle({ token, username, apiUrl, onLogout }: AddArt
                 >
                   <input
                     type="checkbox"
-                    checked={state.selected}
+                    checked={newArticle.stateIds.includes(state.id)}
                     onChange={() => handleStateSelection(state.id)}
                     className="w-4 h-4 text-blue-500 focus:ring-blue-500"
                   />
@@ -236,7 +387,9 @@ export default function AddArticle({ token, username, apiUrl, onLogout }: AddArt
             <textarea
               id="content"
               value={newArticle.content}
-              onChange={(e) => setNewArticle({ ...newArticle, content: e.target.value })}
+              onChange={(e) =>
+                setNewArticle({ ...newArticle, content: e.target.value })
+              }
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white min-h-[120px]"
               placeholder="Enter article content"
             />
@@ -252,19 +405,13 @@ export default function AddArticle({ token, username, apiUrl, onLogout }: AddArt
             </button>
             <button
               onClick={handleSubmit}
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700"
+              disabled={isSubmitting}
+              className="px-4 py-2 text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Submit
+              {isSubmitting ? "Submitting..." : "Submit"}
             </button>
           </div>
         </div>
-      </div>
-
-      {/* Placeholder Notice */}
-      <div className="text-center p-2 bg-yellow-50 border border-yellow-200 rounded-lg dark:bg-yellow-900/20 dark:border-yellow-700">
-        <p className="text-xs text-yellow-800 dark:text-yellow-200">
-          Note: This is a UI skeleton. Full functionality will be added in the next step.
-        </p>
       </div>
     </div>
   );
