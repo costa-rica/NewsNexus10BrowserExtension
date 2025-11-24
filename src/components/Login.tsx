@@ -5,27 +5,95 @@
  * Uses simple React state management (Redux will be added later)
  */
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
 interface LoginProps {
   onLoginSuccess: (token: string, user: { username: string; email: string; id: number; isAdmin: boolean }) => void;
+  initialApiUrl?: string;
+  onApiUrlChange: (apiUrl: string) => void;
 }
 
-export default function Login({ onLoginSuccess }: LoginProps) {
+// Parse API URL list from environment variable
+const getApiUrlList = (): string[] => {
+  try {
+    const urlListEnv = import.meta.env.VITE_API_BASE_URL_LIST;
+    if (urlListEnv) {
+      return JSON.parse(urlListEnv);
+    }
+  } catch (error) {
+    console.error("Error parsing VITE_API_BASE_URL_LIST:", error);
+  }
+  // Fallback to localhost if parsing fails
+  return ["http://localhost:3000"];
+};
+
+const CUSTOM_OPTION = "CUSTOM";
+
+export default function Login({ onLoginSuccess, initialApiUrl, onApiUrlChange }: LoginProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  const apiUrlList = getApiUrlList();
+  const [selectedApiOption, setSelectedApiOption] = useState<string>("");
+  const [customApiUrl, setCustomApiUrl] = useState("");
+
+  // Initialize API URL selection
+  useEffect(() => {
+    if (initialApiUrl) {
+      // Check if the initial URL is in the predefined list
+      if (apiUrlList.includes(initialApiUrl)) {
+        setSelectedApiOption(initialApiUrl);
+      } else {
+        // It's a custom URL
+        setSelectedApiOption(CUSTOM_OPTION);
+        setCustomApiUrl(initialApiUrl);
+      }
+    } else {
+      // Default to first option
+      setSelectedApiOption(apiUrlList[0] || "");
+    }
+  }, [initialApiUrl]);
+
+  // Get the actual API URL to use
+  const getActiveApiUrl = (): string => {
+    if (selectedApiOption === CUSTOM_OPTION) {
+      return customApiUrl;
+    }
+    return selectedApiOption;
+  };
+
+  // Handle API URL selection change
+  const handleApiUrlChange = (value: string) => {
+    setSelectedApiOption(value);
+    if (value !== CUSTOM_OPTION) {
+      onApiUrlChange(value);
+    }
+  };
+
+  // Handle custom URL change
+  const handleCustomUrlChange = (value: string) => {
+    setCustomApiUrl(value);
+    onApiUrlChange(value);
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setIsLoading(true);
 
+    const apiUrl = getActiveApiUrl();
+    if (!apiUrl) {
+      setError("Please select or enter an API URL");
+      setIsLoading(false);
+      return;
+    }
+
     try {
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/users/login`,
+        `${apiUrl}/users/login`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -77,6 +145,51 @@ export default function Login({ onLoginSuccess }: LoginProps) {
         {error && (
           <div className="p-3 rounded-lg bg-red-50 border border-red-500 dark:bg-red-900/20">
             <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
+          </div>
+        )}
+
+        {/* API URL Selector */}
+        <div>
+          <label
+            htmlFor="apiUrl"
+            className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
+            API Server <span className="text-red-500">*</span>
+          </label>
+          <select
+            id="apiUrl"
+            value={selectedApiOption}
+            onChange={(e) => handleApiUrlChange(e.target.value)}
+            required
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+          >
+            {apiUrlList.map((url) => (
+              <option key={url} value={url}>
+                {url}
+              </option>
+            ))}
+            <option value={CUSTOM_OPTION}>Custom</option>
+          </select>
+        </div>
+
+        {/* Custom API URL Input - shown when Custom is selected */}
+        {selectedApiOption === CUSTOM_OPTION && (
+          <div>
+            <label
+              htmlFor="customApiUrl"
+              className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              Custom API URL <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="customApiUrl"
+              type="url"
+              placeholder="https://api.example.com"
+              value={customApiUrl}
+              onChange={(e) => handleCustomUrlChange(e.target.value)}
+              required
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+            />
           </div>
         )}
 

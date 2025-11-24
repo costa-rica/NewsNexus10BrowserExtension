@@ -10,6 +10,7 @@ import React, { useState, useEffect } from "react";
 interface AddArticleProps {
   token: string;
   username: string;
+  apiUrl: string;
   onLogout?: () => void;
 }
 
@@ -36,7 +37,7 @@ const SAMPLE_STATES: StateItem[] = [
   { id: 5, name: "Pennsylvania", selected: false },
 ];
 
-export default function AddArticle({ token, username, onLogout }: AddArticleProps) {
+export default function AddArticle({ token, username, apiUrl, onLogout }: AddArticleProps) {
   const [newArticle, setNewArticle] = useState<NewArticle>({
     publicationName: "",
     title: "",
@@ -77,7 +78,7 @@ export default function AddArticle({ token, username, onLogout }: AddArticleProp
 
   const handleSubmit = () => {
     // Placeholder - will be implemented later
-    alert("Submit functionality will be implemented in the next step!");
+    alert(`Submit functionality will be implemented in the next step!\n\nAPI URL: ${apiUrl || 'Not set'}\nWould submit to: ${apiUrl}/articles/add-article`);
   };
 
   const handleClear = () => {

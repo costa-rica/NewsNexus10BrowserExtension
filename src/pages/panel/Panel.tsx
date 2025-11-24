@@ -14,24 +14,28 @@ interface UserData {
 
 export default function Panel() {
   const [user, setUser] = useState<UserData | null>(null);
+  const [apiUrl, setApiUrl] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load user data from browser.storage.local on mount
+  // Load user data and API URL from browser.storage.local on mount
   useEffect(() => {
-    const loadUserData = async () => {
+    const loadData = async () => {
       try {
-        const result = await browser.storage.local.get('userData');
+        const result = await browser.storage.local.get(['userData', 'apiUrl']);
         if (result.userData) {
           setUser(result.userData);
         }
+        if (result.apiUrl) {
+          setApiUrl(result.apiUrl);
+        }
       } catch (error) {
-        console.error('Error loading user data:', error);
+        console.error('Error loading data:', error);
       } finally {
         setIsLoading(false);
       }
     };
 
-    loadUserData();
+    loadData();
   }, []);
 
   const handleLoginSuccess = async (token: string, userData: Omit<UserData, 'token'>) => {
@@ -53,8 +57,18 @@ export default function Panel() {
     try {
       await browser.storage.local.remove('userData');
       setUser(null);
+      // Keep apiUrl in storage so user doesn't have to reselect it
     } catch (error) {
       console.error('Error logging out:', error);
+    }
+  };
+
+  const handleApiUrlChange = async (newApiUrl: string) => {
+    setApiUrl(newApiUrl);
+    try {
+      await browser.storage.local.set({ apiUrl: newApiUrl });
+    } catch (error) {
+      console.error('Error saving API URL:', error);
     }
   };
 
@@ -72,10 +86,15 @@ export default function Panel() {
         <AddArticle
           token={user.token}
           username={user.username}
+          apiUrl={apiUrl}
           onLogout={handleLogout}
         />
       ) : (
-        <Login onLoginSuccess={handleLoginSuccess} />
+        <Login
+          onLoginSuccess={handleLoginSuccess}
+          initialApiUrl={apiUrl}
+          onApiUrlChange={handleApiUrlChange}
+        />
       )}
     </div>
   );
