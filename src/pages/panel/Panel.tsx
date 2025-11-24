@@ -38,6 +38,29 @@ export default function Panel() {
     loadData();
   }, []);
 
+  // Detect and follow system/browser theme preference
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const updateTheme = (e: MediaQueryList | MediaQueryListEvent) => {
+      if (e.matches) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    };
+
+    // Set initial theme
+    updateTheme(mediaQuery);
+
+    // Listen for theme changes
+    mediaQuery.addEventListener('change', updateTheme);
+
+    return () => {
+      mediaQuery.removeEventListener('change', updateTheme);
+    };
+  }, []);
+
   const handleLoginSuccess = async (token: string, userData: Omit<UserData, 'token'>) => {
     const newUserData: UserData = {
       token,

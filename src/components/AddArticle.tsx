@@ -47,7 +47,6 @@ export default function AddArticle({ token, username, apiUrl, onLogout }: AddArt
   });
 
   const [stateArray, setStateArray] = useState<StateItem[]>(SAMPLE_STATES);
-  const [showRecentlyApproved, setShowRecentlyApproved] = useState(false);
 
   // Auto-populate current tab URL on mount
   useEffect(() => {
@@ -122,36 +121,6 @@ export default function AddArticle({ token, username, apiUrl, onLogout }: AddArt
           )}
         </div>
       </div>
-
-      {/* Show Recently Approved Button - only when table is hidden */}
-      {!showRecentlyApproved && (
-        <button
-          onClick={() => setShowRecentlyApproved(true)}
-          className="self-start rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700"
-        >
-          Show Recently Approved by Me
-        </button>
-      )}
-
-      {/* Recently Approved Placeholder */}
-      {showRecentlyApproved && (
-        <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800">
-          <div className="flex justify-between items-center mb-2">
-            <h2 className="text-md font-semibold text-gray-700 dark:text-gray-300">
-              Recently Approved by {username}
-            </h2>
-            <button
-              onClick={() => setShowRecentlyApproved(false)}
-              className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-            >
-              ✕
-            </button>
-          </div>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            (Table component will be implemented in a later step)
-          </p>
-        </div>
-      )}
 
       {/* Form Section */}
       <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-800">

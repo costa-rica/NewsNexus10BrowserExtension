@@ -148,51 +148,6 @@ export default function Login({ onLoginSuccess, initialApiUrl, onApiUrlChange }:
           </div>
         )}
 
-        {/* API URL Selector */}
-        <div>
-          <label
-            htmlFor="apiUrl"
-            className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300"
-          >
-            API Server <span className="text-red-500">*</span>
-          </label>
-          <select
-            id="apiUrl"
-            value={selectedApiOption}
-            onChange={(e) => handleApiUrlChange(e.target.value)}
-            required
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
-          >
-            {apiUrlList.map((url) => (
-              <option key={url} value={url}>
-                {url}
-              </option>
-            ))}
-            <option value={CUSTOM_OPTION}>Custom</option>
-          </select>
-        </div>
-
-        {/* Custom API URL Input - shown when Custom is selected */}
-        {selectedApiOption === CUSTOM_OPTION && (
-          <div>
-            <label
-              htmlFor="customApiUrl"
-              className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
-              Custom API URL <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="customApiUrl"
-              type="url"
-              placeholder="https://api.example.com"
-              value={customApiUrl}
-              onChange={(e) => handleCustomUrlChange(e.target.value)}
-              required
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
-            />
-          </div>
-        )}
-
         {/* Email Field */}
         <div>
           <label
@@ -252,6 +207,51 @@ export default function Login({ onLoginSuccess, initialApiUrl, onApiUrlChange }:
         >
           {isLoading ? "Signing in..." : "Sign in"}
         </button>
+
+        {/* API URL Selector */}
+        <div>
+          <label
+            htmlFor="apiUrl"
+            className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
+            API Server <span className="text-red-500">*</span>
+          </label>
+          <select
+            id="apiUrl"
+            value={selectedApiOption}
+            onChange={(e) => handleApiUrlChange(e.target.value)}
+            required
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+          >
+            {apiUrlList.map((url) => (
+              <option key={url} value={url}>
+                {url}
+              </option>
+            ))}
+            <option value={CUSTOM_OPTION}>Custom</option>
+          </select>
+        </div>
+
+        {/* Custom API URL Input - shown when Custom is selected */}
+        {selectedApiOption === CUSTOM_OPTION && (
+          <div>
+            <label
+              htmlFor="customApiUrl"
+              className="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              Custom API URL <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="customApiUrl"
+              type="url"
+              placeholder="https://api.example.com"
+              value={customApiUrl}
+              onChange={(e) => handleCustomUrlChange(e.target.value)}
+              required
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+            />
+          </div>
+        )}
       </form>
     </div>
   );
