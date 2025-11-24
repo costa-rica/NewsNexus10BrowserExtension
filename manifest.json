@@ -14,6 +14,14 @@
   "side_panel": {
     "default_path": "src/pages/panel/index.html"
   },
+  "sidebar_action": {
+    "default_panel": "src/pages/panel/index.html",
+    "default_title": "NewsNexus",
+    "default_icon": {
+      "32": "icon-32.png",
+      "128": "icon-128.png"
+    }
+  },
   "chrome_url_overrides": {
     "newtab": "src/pages/newtab/index.html"
   },
